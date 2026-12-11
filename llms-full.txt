@@ -1,6 +1,6 @@
 # Dominant Colors: how Apple Music picks background colors from album art (full guide)
 
-> Source: https://example.com/guide.html · Interactive tool: https://example.com/ · Author: Somraj (https://somraj.net) · Not affiliated with Apple.
+> Source: https://applemusic.somraj.net/guide.html · Interactive tool: https://applemusic.somraj.net/ · Author: Somraj (https://somraj.net) · Not affiliated with Apple.
 > Example numbers below come from a generated sample image; the live page recomputes them for any uploaded cover.
 
 # How Apple Music picks background colors from album art
@@ -11,11 +11,11 @@ From one cover image to a moving, blurred color field. Every figure and number o
 
 ### How does Apple Music get the background color from album art?
 
-Apple does not document the Music app's exact method. The usual approach, and the one in Apple's own developer sample, is to shrink the artwork, find its dominant colors with [k-means clustering](https://example.com/guide.html#kmeans), and paint those colors as large, [blurred](https://example.com/guide.html#gaussian-blur), slowly moving shapes behind the player.
+Apple does not document the Music app's exact method. The usual approach, and the one in Apple's own developer sample, is to shrink the artwork, find its dominant colors with [k-means clustering](https://applemusic.somraj.net/guide.html#kmeans), and paint those colors as large, [blurred](https://applemusic.somraj.net/guide.html#gaussian-blur), slowly moving shapes behind the player.
 
 ### How does Apple calculate the dominant colors in an image?
 
-Apple's Accelerate sample scales the image to a small square, treats every pixel as a point with red, green and blue axes, and runs k-means: each pixel joins its nearest center (a BNNS argMin), each center moves to the mean of its pixels (vDSP gather and mean), and this repeats until the centers stop moving. Details in [How Apple does it](https://example.com/guide.html#apple).
+Apple's Accelerate sample scales the image to a small square, treats every pixel as a point with red, green and blue axes, and runs k-means: each pixel joins its nearest center (a BNNS argMin), each center moves to the mean of its pixels (vDSP gather and mean), and this repeats until the centers stop moving. Details in [How Apple does it](https://applemusic.somraj.net/guide.html#apple).
 
 ### What is k-means clustering, in simple words?
 
@@ -23,23 +23,23 @@ k-means splits points into k groups. It repeats two steps: every point joins the
 
 ### How is the Apple Music style gradient background made?
 
-In this tool it is not a CSS gradient. The page is filled with the biggest color, four huge circles in the next colors sit off the corners with `filter: blur(90px)`, an 18% black layer keeps white text readable, and the circles drift slowly on loops of different lengths. See [the background layers](https://example.com/guide.html#background-base).
+In this tool it is not a CSS gradient. The page is filled with the biggest color, four huge circles in the next colors sit off the corners with `filter: blur(90px)`, an 18% black layer keeps white text readable, and the circles drift slowly on loops of different lengths. See [the background layers](https://applemusic.somraj.net/guide.html#background-base).
 
 ### Can I get the dominant colors of an image with only HTML, CSS and JavaScript?
 
-Yes. Draw the image into a small canvas, read the pixels with `getImageData()`, run about 60 lines of k-means in JavaScript, and use the result in CSS. No library or server is needed. Try it in the [player](https://example.com/index.html).
+Yes. Draw the image into a small canvas, read the pixels with `getImageData()`, run about 60 lines of k-means in JavaScript, and use the result in CSS. No library or server is needed. Try it in the [player](https://applemusic.somraj.net/index.html).
 
 ### Why shrink the image before finding its colors?
 
-The work of k-means grows with the number of pixels. A 64 by 64 copy has 4,096 pixels, keeps every large color area, and runs in milliseconds, while a 3000 by 3000 cover would be about 2,000 times more work for almost the same colors. See [Downscaling](https://example.com/guide.html#downscale).
+The work of k-means grows with the number of pixels. A 64 by 64 copy has 4,096 pixels, keeps every large color area, and runs in milliseconds, while a 3000 by 3000 cover would be about 2,000 times more work for almost the same colors. See [Downscaling](https://applemusic.somraj.net/guide.html#downscale).
 
 ### How many colors should I extract from album art?
 
-Four to six works well for covers. Fewer colors merge into muddy averages, more split one color into near copies, and an Apple Music style background only uses the top four. See [Choosing k](https://example.com/guide.html#choosing-k).
+Four to six works well for covers. Fewer colors merge into muddy averages, more split one color into near copies, and an Apple Music style background only uses the top four. See [Choosing k](https://applemusic.somraj.net/guide.html#choosing-k).
 
 ## Overview
 
-The player does two separate jobs. First it **finds the dominant colors** of the cover with a clustering method called [k-means](https://example.com/guide.html#kmeans). Then it **paints a background** from those colors with plain CSS: a flat fill, four large blurred circles and a thin dark layer.
+The player does two separate jobs. First it **finds the dominant colors** of the cover with a clustering method called [k-means](https://applemusic.somraj.net/guide.html#kmeans). Then it **paints a background** from those colors with plain CSS: a flat fill, four large blurred circles and a thin dark layer.
 
 ## Pixels
 
@@ -79,8 +79,8 @@ The code skips the square root and compares d² instead. The square root never c
 
 k-means splits a set of points into k groups so that each point is close to the center of its group. It repeats two simple steps:
 
-1. **[Assign](https://example.com/guide.html#assignment)**: every pixel joins the nearest center.
-2. **[Update](https://example.com/guide.html#update)**: every center moves to the average of its pixels.
+1. **[Assign](https://applemusic.somraj.net/guide.html#assignment)**: every pixel joins the nearest center.
+2. **[Update](https://applemusic.somraj.net/guide.html#update)**: every center moves to the average of its pixels.
 
 Together the two steps lower one score, the total squared distance from each pixel to its center:
 

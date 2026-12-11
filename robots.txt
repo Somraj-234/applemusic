@@ -15,4 +15,4 @@ User-agent: Applebot
 User-agent: Applebot-Extended
 Allow: /
 
-Sitemap: https://example.com/sitemap.xml
+Sitemap: https://applemusic.somraj.net/sitemap.xml

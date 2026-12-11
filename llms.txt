@@ -2,39 +2,39 @@
 
 > How Apple Music picks background colors from album art: shrink the cover, find its dominant colors with k-means clustering in RGB space, then paint them as large blurred, slowly drifting circles under a dark overlay. Includes an interactive player that runs the whole pipeline on any uploaded image, in plain HTML, CSS and JavaScript. By Somraj (https://somraj.net). Not affiliated with Apple.
 
-The full guide as Markdown, in one file: https://example.com/llms-full.txt
+The full guide as Markdown, in one file: https://applemusic.somraj.net/llms-full.txt
 
 ## Pages
 
-- [Interactive player](https://example.com/): upload a cover, pick k from 1 to 10, step through the background layers one by one.
-- [Guide: How Apple Music picks background colors from album art](https://example.com/guide.html): the math, the decisions and Apple's Accelerate sample, with figures.
+- [Interactive player](https://applemusic.somraj.net/): upload a cover, pick k from 1 to 10, step through the background layers one by one.
+- [Guide: How Apple Music picks background colors from album art](https://applemusic.somraj.net/guide.html): the math, the decisions and Apple's Accelerate sample, with figures.
 
 ## Guide sections
 
-- [Quick answers](https://example.com/guide.html#faq)
-- [Overview](https://example.com/guide.html#overview)
-- [Reading pixels](https://example.com/guide.html#pixels)
-- [Downscaling](https://example.com/guide.html#downscale)
-- [Colors as points in RGB space](https://example.com/guide.html#rgb-space)
-- [Distance between colors](https://example.com/guide.html#distance)
-- [k-means clustering](https://example.com/guide.html#kmeans)
-- [Choosing k](https://example.com/guide.html#choosing-k)
-- [k-means++ seeding](https://example.com/guide.html#kmeans-plus-plus)
-- [Assignment step](https://example.com/guide.html#assignment)
-- [Update step](https://example.com/guide.html#update)
-- [Convergence](https://example.com/guide.html#convergence)
-- [Ranking the palette](https://example.com/guide.html#ranking)
-- [Background: base color](https://example.com/guide.html#background-base)
-- [Background: circles](https://example.com/guide.html#circles)
-- [Gaussian blur](https://example.com/guide.html#gaussian-blur)
-- [Compositing](https://example.com/guide.html#compositing)
-- [Dark overlay](https://example.com/guide.html#overlay)
-- [Text contrast](https://example.com/guide.html#contrast)
-- [Motion](https://example.com/guide.html#motion)
-- [Design decisions](https://example.com/guide.html#decisions)
-- [How Apple does it](https://example.com/guide.html#apple)
-- [Limitations](https://example.com/guide.html#limitations)
-- [Resources](https://example.com/guide.html#resources)
+- [Quick answers](https://applemusic.somraj.net/guide.html#faq)
+- [Overview](https://applemusic.somraj.net/guide.html#overview)
+- [Reading pixels](https://applemusic.somraj.net/guide.html#pixels)
+- [Downscaling](https://applemusic.somraj.net/guide.html#downscale)
+- [Colors as points in RGB space](https://applemusic.somraj.net/guide.html#rgb-space)
+- [Distance between colors](https://applemusic.somraj.net/guide.html#distance)
+- [k-means clustering](https://applemusic.somraj.net/guide.html#kmeans)
+- [Choosing k](https://applemusic.somraj.net/guide.html#choosing-k)
+- [k-means++ seeding](https://applemusic.somraj.net/guide.html#kmeans-plus-plus)
+- [Assignment step](https://applemusic.somraj.net/guide.html#assignment)
+- [Update step](https://applemusic.somraj.net/guide.html#update)
+- [Convergence](https://applemusic.somraj.net/guide.html#convergence)
+- [Ranking the palette](https://applemusic.somraj.net/guide.html#ranking)
+- [Background: base color](https://applemusic.somraj.net/guide.html#background-base)
+- [Background: circles](https://applemusic.somraj.net/guide.html#circles)
+- [Gaussian blur](https://applemusic.somraj.net/guide.html#gaussian-blur)
+- [Compositing](https://applemusic.somraj.net/guide.html#compositing)
+- [Dark overlay](https://applemusic.somraj.net/guide.html#overlay)
+- [Text contrast](https://applemusic.somraj.net/guide.html#contrast)
+- [Motion](https://applemusic.somraj.net/guide.html#motion)
+- [Design decisions](https://applemusic.somraj.net/guide.html#decisions)
+- [How Apple does it](https://applemusic.somraj.net/guide.html#apple)
+- [Limitations](https://applemusic.somraj.net/guide.html#limitations)
+- [Resources](https://applemusic.somraj.net/guide.html#resources)
 
 ## Sources
 
