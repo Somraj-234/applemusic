@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Dominant Colors · How Apple Music picks background colors from album art</title>
+  <meta name="description" content="Drop in any album cover and watch an Apple Music style background being built: k-means finds the dominant colors, then blurred, moving layers turn them into a soft gradient. Free, runs in your browser.">
+  <link rel="canonical" href="https://example.com/">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <meta name="author" content="Somraj">
+  <meta name="theme-color" content="#1c1c1e">
+  <meta name="color-scheme" content="dark">
+
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="author" href="https://somraj.net">
+
+  <!-- Open Graph and X (Twitter) cards -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Dominant Colors">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:url" content="https://example.com/">
+  <meta property="og:title" content="How Apple Music picks its colors">
+  <meta property="og:description" content="Upload a cover and watch k-means and blurred layers turn it into an Apple Music style background, step by step.">
+  <meta property="og:image" content="https://example.com/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Five stacked layers, from album art to a blurred color background, next to the title How Apple Music picks its colors">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@somrajjj">
+  <meta name="twitter:creator" content="@somrajjj">
+  <meta name="twitter:title" content="How Apple Music picks its colors">
+  <meta name="twitter:description" content="Upload a cover and watch k-means and blurred layers turn it into an Apple Music style background, step by step.">
+  <meta name="twitter:image" content="https://example.com/assets/og.png">
+  <meta name="twitter:image:alt" content="Five stacked layers, from album art to a blurred color background">
+
+  <link rel="preload" href="fonts/sf-pro-display-bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/sf-pro-display-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/player.css">
+  <script src="js/color.js" defer></script>
+  <script src="js/player.js" defer></script>
+
+  <!-- Chrome prerenders the guide when the pointer rests on a link to it, so it opens instantly -->
+  <script type="speculationrules">
+    { "prerender": [{ "where": { "selector_matches": "a[href^='guide.html']" }, "eagerness": "moderate" }] }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "@id": "https://example.com/#app",
+    "name": "Dominant Colors",
+    "url": "https://example.com/",
+    "description": "A browser tool that finds the dominant colors of any image with k-means clustering and builds an Apple Music style blurred background from them, with every step shown.",
+    "applicationCategory": "DesignApplication",
+    "operatingSystem": "Any (web browser)",
+    "browserRequirements": "Requires JavaScript and a modern browser",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "image": "https://example.com/assets/og.png",
+    "inLanguage": "en",
+    "about": [
+      { "@type": "Thing", "name": "Apple Music" },
+      { "@type": "Thing", "name": "k-means clustering", "sameAs": "https://en.wikipedia.org/wiki/K-means_clustering" },
+      { "@type": "Thing", "name": "Color quantization", "sameAs": "https://en.wikipedia.org/wiki/Color_quantization" }
+    ],
+    "subjectOf": { "@id": "https://example.com/guide.html#article" },
+    "author": { "@id": "https://somraj.net/#person" },
+    "creator": {
+      "@type": "Person",
+      "@id": "https://somraj.net/#person",
+      "name": "Somraj",
+      "url": "https://somraj.net",
+      "sameAs": ["https://x.com/somrajjj", "https://github.com/somraj-234"]
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- Background, bottom to top: base fill, four blurred circles, dark overlay, then the image steps of the step demo -->
+  <div class="backdrop" id="backdrop" aria-hidden="true">
+    <div class="spot spot-1"><div class="blob"></div></div>
+    <div class="spot spot-2"><div class="blob"></div></div>
+    <div class="spot spot-3"><div class="blob"></div></div>
+    <div class="spot spot-4"><div class="blob"></div></div>
+    <div class="overlay"></div>
+    <canvas class="step-image step-quantized" id="stepQuantized" width="64" height="64"></canvas>
+    <canvas class="step-image step-pixels" id="stepPixels" width="64" height="64"></canvas>
+    <img class="step-image step-original" id="stepOriginal" alt="">
+  </div>
+
+  <!-- Color labels for the annotate button. Each label rides on the same moving box as its circle. -->
+  <div class="tags" aria-hidden="true">
+    <div class="spot spot-1"><span class="tag tag-blob"></span></div>
+    <div class="spot spot-2"><span class="tag tag-blob"></span></div>
+    <div class="spot spot-3"><span class="tag tag-blob"></span></div>
+    <div class="spot spot-4"><span class="tag tag-blob"></span></div>
+    <span class="tag tag-base"></span>
+    <span class="tag tag-overlay"><i style="--swatch: rgb(0 0 0 / 0.18)"></i>Overlay · black 18%</span>
+  </div>
+
+  <main class="app">
+    <section class="player" aria-labelledby="title">
+      <label class="cover" id="cover">
+        <img class="cover-image" id="coverImage" alt="Cover art" hidden>
+        <span class="cover-empty" id="coverEmpty">
+          <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          Drop cover art or click to choose
+        </span>
+        <input class="visually-hidden" type="file" id="fileInput" accept="image/*">
+      </label>
+
+      <div class="track">
+        <h1 class="track-title" id="title">Not Playing</h1>
+        <p class="track-artist">Dominant Colors — <span id="kLabel">k = 5</span></p>
+      </div>
+
+      <!-- The progress bar is the k control: 0 to 10, one tick per whole number -->
+      <div class="scrubber-row">
+        <span class="scrubber-end" aria-hidden="true">0</span>
+        <div class="scrubber" id="scrubber" style="--value: 0.5">
+          <div class="scrubber-track">
+            <div class="scrubber-fill"></div>
+          </div>
+          <div class="scrubber-ticks" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <div class="scrubber-knob" aria-hidden="true"></div>
+          <input class="scrubber-input" type="range" id="kInput" min="0" max="10" step="1" value="5" aria-label="Number of colors (k)" aria-valuetext="k = 5">
+        </div>
+        <span class="scrubber-end" aria-hidden="true">10</span>
+      </div>
+
+      <div class="controls">
+        <div class="controls-side">
+          <a class="icon-button" href="guide.html" aria-label="Read how it works" data-tip="Read how it works">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 2.75h6.5L15.25 6.5v9.25a1.5 1.5 0 0 1-1.5 1.5h-8.5a1.5 1.5 0 0 1-1.5-1.5V4.25A1.5 1.5 0 0 1 5 2.75z"/><path d="M11.25 2.75V6.75h4M7 10h6M7 13h4"/></svg>
+          </a>
+          <button class="icon-button" id="download" type="button" aria-label="Download background as PNG" data-tip="Download background" disabled>
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 3v9.5M6 8.75l4 4 4-4M3.5 13.5v1.75a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V13.5"/></svg>
+          </button>
+        </div>
+
+        <div class="transport">
+          <button class="icon-button transport-button" id="stepBack" type="button" aria-label="Previous step: go back toward the original cover" data-tip="Previous step" disabled>
+            <svg width="30" height="20" viewBox="0 0 40 28" fill="currentColor" aria-hidden="true" focusable="false"><path d="M19 4v20L5 14zM35 4v20L21 14z"/></svg>
+          </button>
+          <button class="icon-button transport-button transport-main" id="playPause" type="button" aria-label="Pause auto-scroll" data-tip="Pause auto-scroll">
+            <svg class="icon-pause" width="22" height="26" viewBox="0 0 36 40" fill="currentColor" aria-hidden="true" focusable="false"><rect x="4" y="2" width="9" height="36" rx="2"/><rect x="23" y="2" width="9" height="36" rx="2"/></svg>
+            <svg class="icon-play" width="22" height="26" viewBox="0 0 36 40" fill="currentColor" aria-hidden="true" focusable="false"><path d="M6 3.5v33a2 2 0 0 0 3 1.7l27-16.5a2 2 0 0 0 0-3.4L9 1.8a2 2 0 0 0-3 1.7z"/></svg>
+          </button>
+          <button class="icon-button transport-button" id="stepNext" type="button" aria-label="Next step: go forward toward the final background" data-tip="Next step" disabled>
+            <svg width="30" height="20" viewBox="0 0 40 28" fill="currentColor" aria-hidden="true" focusable="false"><path d="M5 4v20l14-10zM21 4v20l14-10z"/></svg>
+          </button>
+        </div>
+
+        <div class="controls-side controls-end">
+          <button class="icon-button toggle-button" id="annotate" type="button" aria-pressed="false" aria-label="Annotate background colors" data-tip="Annotate background colors">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 3.5h12a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-6.5L6 17.5v-3H4A1.5 1.5 0 0 1 2.5 13V5A1.5 1.5 0 0 1 4 3.5z"/><path d="M8 6.5 7.2 11.5M12.3 6.5l-.8 5M6.4 8.2h6.8M6 9.8h6.8" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <p class="step-caption" id="stepCaption" aria-live="polite">Add a cover to start.</p>
+    </section>
+
+    <div class="side">
+      <section class="palette" aria-labelledby="paletteTitle">
+        <h2 class="visually-hidden" id="paletteTitle">Palette</h2>
+        <ul class="swatches" id="swatches"></ul>
+        <p class="status" id="status" role="status"></p>
+      </section>
+
+      <section class="explainer" aria-labelledby="explainerTitle">
+        <h2 class="visually-hidden" id="explainerTitle">How it works</h2>
+        <!-- Shown until a cover is added; also what crawlers and no-JavaScript visitors read -->
+        <ol class="lyrics" id="lyrics">
+          <li class="line" tabindex="0">Drop a cover on the player.</li>
+          <li class="line" tabindex="0">This panel then walks through how its colors were found with <a href="guide.html#kmeans">k-means clustering</a>…</li>
+          <li class="line" tabindex="0">…and how the background behind you was built from <a href="guide.html#gaussian-blur">blurred circles</a>.</li>
+          <li class="line" tabindex="0">Drag the progress bar to change k, the number of colors.</li>
+          <li class="line" tabindex="0">Underlined words open the <a href="guide.html">full guide to how Apple Music picks its colors</a>.</li>
+        </ol>
+        <noscript><p class="status">The player needs JavaScript. The <a href="guide.html">full guide</a> works without it.</p></noscript>
+      </section>
+    </div>
+  </main>
+
+  <footer class="credit">
+    Made by <a href="https://somraj.net" rel="author">Somraj</a>
+    <span aria-hidden="true">·</span> <a href="https://x.com/somrajjj" rel="me">X @somrajjj</a>
+    <span aria-hidden="true">·</span> <a href="https://github.com/somraj-234" rel="me">GitHub</a>
+  </footer>
+</body>
+</html>

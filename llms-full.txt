@@ -1,0 +1,264 @@
+# Dominant Colors: how Apple Music picks background colors from album art (full guide)
+
+> Source: https://example.com/guide.html · Interactive tool: https://example.com/ · Author: Somraj (https://somraj.net) · Not affiliated with Apple.
+> Example numbers below come from a generated sample image; the live page recomputes them for any uploaded cover.
+
+# How Apple Music picks background colors from album art
+
+From one cover image to a moving, blurred color field. Every figure and number on this page comes from a generated sample image.
+
+## Quick answers
+
+### How does Apple Music get the background color from album art?
+
+Apple does not document the Music app's exact method. The usual approach, and the one in Apple's own developer sample, is to shrink the artwork, find its dominant colors with [k-means clustering](https://example.com/guide.html#kmeans), and paint those colors as large, [blurred](https://example.com/guide.html#gaussian-blur), slowly moving shapes behind the player.
+
+### How does Apple calculate the dominant colors in an image?
+
+Apple's Accelerate sample scales the image to a small square, treats every pixel as a point with red, green and blue axes, and runs k-means: each pixel joins its nearest center (a BNNS argMin), each center moves to the mean of its pixels (vDSP gather and mean), and this repeats until the centers stop moving. Details in [How Apple does it](https://example.com/guide.html#apple).
+
+### What is k-means clustering, in simple words?
+
+k-means splits points into k groups. It repeats two steps: every point joins the closest group center, then every center moves to the average of its points. For colors, the final centers are the k dominant colors.
+
+### How is the Apple Music style gradient background made?
+
+In this tool it is not a CSS gradient. The page is filled with the biggest color, four huge circles in the next colors sit off the corners with `filter: blur(90px)`, an 18% black layer keeps white text readable, and the circles drift slowly on loops of different lengths. See [the background layers](https://example.com/guide.html#background-base).
+
+### Can I get the dominant colors of an image with only HTML, CSS and JavaScript?
+
+Yes. Draw the image into a small canvas, read the pixels with `getImageData()`, run about 60 lines of k-means in JavaScript, and use the result in CSS. No library or server is needed. Try it in the [player](https://example.com/index.html).
+
+### Why shrink the image before finding its colors?
+
+The work of k-means grows with the number of pixels. A 64 by 64 copy has 4,096 pixels, keeps every large color area, and runs in milliseconds, while a 3000 by 3000 cover would be about 2,000 times more work for almost the same colors. See [Downscaling](https://example.com/guide.html#downscale).
+
+### How many colors should I extract from album art?
+
+Four to six works well for covers. Fewer colors merge into muddy averages, more split one color into near copies, and an Apple Music style background only uses the top four. See [Choosing k](https://example.com/guide.html#choosing-k).
+
+## Overview
+
+The player does two separate jobs. First it **finds the dominant colors** of the cover with a clustering method called [k-means](https://example.com/guide.html#kmeans). Then it **paints a background** from those colors with plain CSS: a flat fill, four large blurred circles and a thin dark layer.
+
+## Pixels
+
+A digital image is a grid of pixels. Each pixel stores three numbers from 0 to 255: how much **red**, **green** and **blue** light to mix. (0, 0, 0) is black, (255, 255, 255) is white. Many images also store a fourth number, **alpha**, for transparency.
+
+This cover is 600 × 600 pixels, so it holds 360,000 colors. Most of them are near copies of their neighbors. To find the main colors, we do not need all of them.
+
+## Downscaling to 64 × 64
+
+The browser draws the cover into a hidden 64 × 64 canvas and reads the pixels back with `getImageData()`. When the browser shrinks an image it averages nearby pixels, so large color areas survive and fine detail fades. That is what we want: the background shows the mood of the cover, not its detail.
+
+**Why it matters.** The work of k-means grows with the number of pixels. With n pixels, k colors and r rounds, the method measures about
+
+n × k × r distances.
+
+For this cover: 4,096 × 5 × 20 = **409,600** distances. At full size it would be 36,000,000, about 88 times more, for almost the same colors.
+
+**Transparent pixels.** A pixel with alpha 128 or less (half see-through or more) is skipped, because its color is not really visible. This cover had 0 skipped pixels, so 4,096 pixels go into k-means.
+
+## Colors as points in 3D space
+
+Three numbers can be read as a position in 3D: red is one axis, green another, blue the third. Every pixel becomes a dot inside a 255 × 255 × 255 cube. Similar colors land close together, so the main colors of an image show up as **clouds of dots**. Finding the dominant colors means finding the centers of those clouds.
+
+For example, the middle pixel of the input is (234, 136, 86).
+
+## Distance between two colors
+
+To say which colors are "close", we measure the straight-line (Euclidean) distance between their points:
+
+d(p, c) = √( (p_r − c_r)² + (p_g − c_g)² + (p_b − c_b)² )
+
+The code skips the square root and compares d² instead. The square root never changes which of two distances is smaller (if a < b, then √a < √b), and dropping it saves work on every comparison. Apple's sample makes the same choice.
+
+**With real numbers.** The example pixel (234, 136, 86) against its own final color #f09e5a gives d² = –. Against #0f2242 it gives d² = –. The smaller value wins, so the pixel belongs to the first group.
+
+## k-means, the idea
+
+k-means splits a set of points into k groups so that each point is close to the center of its group. It repeats two simple steps:
+
+1. **[Assign](https://example.com/guide.html#assignment)**: every pixel joins the nearest center.
+2. **[Update](https://example.com/guide.html#update)**: every center moves to the average of its pixels.
+
+Together the two steps lower one score, the total squared distance from each pixel to its center:
+
+J = Σ_j Σ_p ∈ Sj d²(p, c_j)
+
+Assigning a pixel to a nearer center can only lower J. Moving a center to the mean of its group can only lower J too, because the mean is the point with the smallest total squared distance to the group. J never goes up, so the method must settle. It finds a good answer, not always the best one; the start decides which.
+
+## Choosing k
+
+k is the number of colors you ask for (the progress bar on the player, now 5). k-means cannot pick it for you. Small k merges different colors into muddy averages; big k splits one color into near copies. 4 to 6 works well for covers, and the background only uses the top four.
+
+If an image has fewer distinct colors than k, some groups end up empty. Those are dropped, so you can get fewer colors than you asked for.
+
+## Seeding with k-means++
+
+k-means needs k starting centers, the **seeds**. Bad seeds (for example, all from one red area) give bad groups. k-means++ spreads them out:
+
+1. Pick the first seed as a random pixel.
+2. For every pixel, find D(x), the distance to its nearest seed so far.
+3. Pick the next seed at random, with a chance proportional to D(x)²:
+
+P(x) = D(x)² / Σ_x′ D(x′)²
+
+1. Repeat until there are k seeds.
+
+A pixel twice as far away is four times as likely to be picked, so seeds tend to land in different color clouds. A pixel that is already a seed has D = 0 and can never be picked again.
+
+**Random, but repeatable.** The random numbers come from a small seeded generator (mulberry32). The same image and the same k always give the same colors, so this page and the player agree.
+
+## Assignment step
+
+Every pixel computes d² to each center and takes the smallest:
+
+label(p) = argmin_j d²(p, c_j)
+
+"argmin" means "the j that gives the minimum". If we paint each pixel with the color of its group, we see the groups as an image. This is round 1, with the seed colors:
+
+## Update step
+
+Each center moves to the mean of the pixels in its group S_j, one channel at a time:
+
+c_j = (1 / |S_j|) · Σ_p ∈ Sj p
+
+|S_j| is the number of pixels in the group. A seed is one real pixel; after the update it becomes the average color of a whole region, which is why final colors are smoother than any single pixel. If a group is empty, its center stays where it was.
+
+In round 1 the largest move of any center was **37.0** units.
+
+## Convergence: when to stop
+
+After each update the code measures how far every center moved and keeps the largest move. It stops when that move is under 1 unit (less than one step on the 0–255 scale, too small to see), or after 20 rounds as a safety limit:
+
+max_j ‖c_j^new − c_j^old‖ < 1 or round = 20
+
+This cover hit the 20-round limit; the last largest move was still 3.70.
+
+Largest center move per round:
+
+| Round | Largest move |
+| --- | --- |
+
+## Ranking the colors
+
+The final colors are sorted by group size: the color that covers the most pixels comes first. The first color becomes the base of the background, the next ones go to the circles.
+
+Final palette:
+
+| Rank | Color | RGB | Pixels | Share | Used for |
+| --- | --- | --- | --- | --- | --- |
+
+Replacing every pixel with its group color is called **color quantization**. The right image above uses only 5 colors, yet still reads as the same cover. That is a quick visual check that the palette is right.
+
+## Background layer 1: the base fill
+
+The whole page gets a flat `background-color` of the biggest color, #ce5852. It is the color you see wherever the circles fade out, and it is what you see first while the circles fade in.
+
+## Background layer 2: four circles
+
+Four circles, each `70vmax` wide (70% of the screen's longer side), sit mostly outside the screen, one near each corner. Only their inner parts show. Circle 1 to 4 get palette colors 1 to 4; if there are fewer than four colors, the list repeats.
+
+## Gaussian blur
+
+Each circle has `filter: blur(90px)`. The browser replaces every pixel with a weighted average of the pixels around it. The weights follow a 2D Gaussian (bell curve):
+
+G(x, y) = (1 / 2πσ²) · e^−(x² + y²) / 2σ²
+
+x and y are the offsets from the pixel; σ (sigma) sets how wide the bell is. In CSS, the value in `blur()` is σ, so here σ = 90px. Neighbors within about 3σ (270px) still matter. The hard edge of a circle turns into a soft ramp about 2 × 270 = 540px wide, so the circles no longer look like circles: they look like glows.
+
+**Why not a CSS gradient?** A `radial-gradient()` can fade one color, but four overlapping blurred shapes give an uneven, organic mix that changes as they move, closer to the look of Apple Music. The cost is GPU work for the blur, which is why it is applied to only four elements.
+
+## How the colors mix
+
+Each circle has `opacity: 0.9`. The browser paints layers bottom to top with "source over" compositing. For a top color C_s with opacity α over a bottom color C_d:
+
+C = α · C_s + (1 − α) · C_d
+
+Inside the blur ramp, α falls smoothly from 0.9 to 0, so one circle's color slides into the next and into the base. Where two fades overlap, their colors blend. The result looks like a mesh gradient, but it is just blurred shapes on top of each other.
+
+## Background layer 3: the dark overlay
+
+A full-screen layer of black at 18% opacity covers the circles. With C_s = black (0, 0, 0) and α = 0.18 the formula above becomes:
+
+C = 0.82 · C_d
+
+Every color keeps its hue and loses 18% of its brightness. The base color #ce5852 shows as #a94843.
+
+## Contrast and readability
+
+All text on the player is white, so the background must not get too bright. The Web Content Accessibility Guidelines (WCAG) measure this with **relative luminance**. First each channel is converted from its 0–255 value to linear light:
+
+c = v / 255; c_lin = c / 12.92 if c ≤ 0.04045, else ((c + 0.055) / 1.055)^2.4
+
+L = 0.2126 R_lin + 0.7152 G_lin + 0.0722 B_lin
+
+Green has the largest weight because human eyes are most sensitive to it. The contrast ratio between a lighter and a darker color is:
+
+ratio = (L_light + 0.05) / (L_dark + 0.05)
+
+WCAG asks for at least 4.5 : 1 for normal text and 3 : 1 for large text. White on this base color gives **4.1** : 1 without the overlay and **5.7** : 1 with it.
+
+## Motion
+
+Each circle runs a CSS animation that moves it by up to 12vmax × 8vmax and grows it to 120%, then plays back the other way (`alternate`), forever. The four loops last 24, 27, 30 and 33 seconds and start at different points, so they never line up and the pattern does not visibly repeat.
+
+Only `transform` is animated. The browser can move an already-painted layer on the GPU without redrawing the blur, which keeps the motion smooth. If your system asks for reduced motion, the circles stand still.
+
+## Decisions and why
+
+Design decisions in this tool:
+
+| Question | Choice | Why | Alternative |
+| --- | --- | --- | --- |
+| How many pixels? | 64 × 64 | Enough to keep every large color area, small enough to run in milliseconds. | Full size: slower, same colors. |
+| Which color space? | RGB | Simple, and it is what Apple's sample uses. | CIELAB: distances match human vision better. |
+| Which method? | k-means | Simple, fast, easy to explain and to show step by step. | Median cut (used by many palette libraries), histograms. |
+| How to seed? | k-means++ | Spreads seeds out, which gives better groups and fewer rounds. | Plain random seeds: can put two seeds in one color cloud. |
+| Random or fixed? | Seeded random | Same image always gives the same colors on both pages. | True random: colors can change on every run. |
+| When to stop? | Move < 1 or 20 rounds | Under 1 unit is too small to see; the limit protects slow cases. | Fixed round count. |
+| How to order? | By pixel count | The biggest area matches what you notice first in a cover. | By saturation or brightness. |
+| How to paint? | Blurred circles | Organic mix of several colors, cheap to animate. | CSS gradients, WebGL mesh gradient. |
+
+## How Apple does it
+
+Apple's developer article [Calculating the dominant colors in an image](https://developer.apple.com/documentation/accelerate/calculating-the-dominant-colors-in-an-image) is a sample app for the Accelerate framework. It runs the same k-means loop, but every step uses functions built for fast math on many numbers at once:
+
+Apple's sample step by step, next to this tool:
+
+| Step | Apple (Swift, Accelerate) | This tool (JavaScript) |
+| --- | --- | --- |
+| Prepare | Scales the image to `dimension × dimension`; keeps red, green and blue in three separate float buffers (`vImage.PixelBuffer<vImage.PlanarF>`). | Draws to a 64 × 64 canvas; one `[r, g, b]` array per pixel. |
+| Seeds | First seed random; each next seed picked with weights from the distance to the previous seed. | k-means++: weights from the distance to the nearest of all seeds so far. |
+| Distances | Squared distances from every pixel to every center, stored as an n × k matrix. | Squared distances in a loop. |
+| Assign | BNNS reduction with `argMin` on each matrix row. | `nearestCentroid()`. |
+| Update | `vDSP.gather` collects each group's values, `vDSP.mean` averages them. | Running sums divided by the count. |
+| Stop | When every center moves less than a tolerance. | Move < 1, or 20 rounds. |
+| Result | Shows the k colors and a quantized image (`BNNS.scatter` writes each group's color back). | Palette, quantized image, background. |
+
+The article does not give the value of `dimension`, a default k, or the tolerance; its screenshots show five colors. It also does not say how the colors are ordered.
+
+**About Apple Music itself.** Apple does not document how the Music app builds its moving background. The article above is a framework sample, not the Music app's code. The background in this tool copies the look (soft, moving fields of the cover's colors) with the method described on this page.
+
+## Limits
+
+- **RGB is not how eyes see.** Two colors with the same RGB distance can look very different or nearly equal. CIELAB fixes much of this.
+- **Small accents can vanish.** A tiny bright logo on a big dark cover may never get its own group, because groups are ranked by size.
+- **Light covers.** The 18% overlay is a fixed value. On a white cover, white text can still be hard to read; a fix is to raise the overlay until the contrast ratio reaches 4.5 : 1.
+- **k is fixed.** The method does not know how many colors the image really has.
+
+## Resources
+
+- [Apple: Calculating the dominant colors in an image](https://developer.apple.com/documentation/accelerate/calculating-the-dominant-colors-in-an-image) · the sample this tool follows
+- [Apple: Adjusting the hue of an image](https://developer.apple.com/documentation/accelerate/adjusting-the-hue-of-an-image) · converting to and from the Lab color space with vImage
+- [k-means clustering](https://en.wikipedia.org/wiki/K-means_clustering) · Wikipedia
+- [Lloyd, "Least squares quantization in PCM" (1982)](https://doi.org/10.1109/TIT.1982.1056489) · the classic k-means loop
+- [Arthur & Vassilvitskii, "k-means++: The Advantages of Careful Seeding" (2007)](https://theory.stanford.edu/~sergei/papers/kMeansPP-soda.pdf)
+- [Color quantization](https://en.wikipedia.org/wiki/Color_quantization) · Wikipedia
+- [CIELAB color space](https://en.wikipedia.org/wiki/CIELAB_color_space) · Wikipedia
+- [Gaussian blur](https://en.wikipedia.org/wiki/Gaussian_blur) · Wikipedia
+- [CSS `blur()`](https://developer.mozilla.org/en-US/docs/Web/CSS/filter-function/blur) · MDN
+- [`getImageData()`](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/getImageData) · MDN
+- [Compositing and Blending Level 1](https://www.w3.org/TR/compositing-1/) · W3C
+- [Relative luminance and contrast ratio](https://www.w3.org/TR/WCAG21/#dfn-relative-luminance) · WCAG 2.1

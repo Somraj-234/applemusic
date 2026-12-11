@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>OG image source</title>
+  <!-- Source for assets/og.png (1200×630). Rebuild: chrome --headless=new --window-size=1200,630 --screenshot=assets/og.png assets/og-source.html -->
+  <style>
+    @font-face { font-family: "SF Pro Display"; src: url("../fonts/sf-pro-display-regular.woff2") format("woff2"); font-weight: 400; }
+    @font-face { font-family: "SF Pro Display"; src: url("../fonts/sf-pro-display-medium.woff2") format("woff2"); font-weight: 500; }
+    @font-face { font-family: "SF Pro Display"; src: url("../fonts/sf-pro-display-bold.woff2") format("woff2"); font-weight: 700; }
+
+    :root {
+      --c1: #e8613c;
+      --c2: #f4b942;
+      --c3: #1f7a80;
+      --c4: #4a2f7a;
+      --c5: #101a33;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 1200px;
+      height: 630px;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    body {
+      position: relative;
+      font-family: "SF Pro Display", system-ui, sans-serif;
+      color: #fff;
+      background: #0d0d10;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle background glow, made the same way as the player background */
+    .glow { position: absolute; border-radius: 50%; filter: blur(120px); opacity: 0.55; }
+    .glow-1 { width: 620px; height: 620px; left: -160px; top: -260px; background: var(--c4); }
+    .glow-2 { width: 560px; height: 560px; right: -120px; top: -140px; background: var(--c3); opacity: 0.45; }
+    .glow-3 { width: 520px; height: 520px; right: 120px; bottom: -340px; background: var(--c1); opacity: 0.4; }
+
+    .copy {
+      position: absolute;
+      left: 72px;
+      top: 0;
+      bottom: 0;
+      width: 520px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .eyebrow {
+      margin: 0 0 20px;
+      font-size: 20px;
+      font-weight: 500;
+      color: rgb(255 255 255 / 0.6);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 64px;
+      font-weight: 700;
+      line-height: 1.02;
+      letter-spacing: -0.025em;
+    }
+
+    .sub {
+      margin: 24px 0 0;
+      font-size: 22px;
+      line-height: 1.4;
+      color: rgb(255 255 255 / 0.68);
+    }
+
+    .site {
+      position: absolute;
+      left: 72px;
+      bottom: 48px;
+      font-size: 18px;
+      font-weight: 500;
+      color: rgb(255 255 255 / 0.5);
+    }
+
+    /* ---------- Layer stack ---------- */
+    .scene {
+      position: absolute;
+      right: 40px;
+      top: 0;
+      width: 600px;
+      height: 630px;
+      perspective: 1800px;
+    }
+
+    .stack {
+      position: absolute;
+      left: 70px;
+      top: 250px;
+      width: 280px;
+      height: 280px;
+      transform-style: preserve-3d;
+      transform: rotateX(58deg) rotateZ(-38deg);
+    }
+
+    .plane {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      border-radius: 18px;
+      transform: translateZ(calc(var(--i) * 62px));
+      box-shadow:
+        0 0 0 1px rgb(255 255 255 / 0.18),
+        0 30px 60px rgb(0 0 0 / 0.45);
+    }
+
+    /* 1: the original cover */
+    .art {
+      background:
+        radial-gradient(circle at 30% 30%, var(--c2) 0 18%, transparent 19%),
+        radial-gradient(circle at 72% 64%, var(--c1) 0 30%, transparent 31%),
+        linear-gradient(160deg, var(--c4) 0%, var(--c3) 55%, var(--c5) 100%);
+    }
+
+    /* 2: the same art seen as a coarse pixel grid */
+    .pixels {
+      background:
+        repeating-linear-gradient(90deg, rgb(0 0 0 / 0.28) 0 1px, transparent 1px 25px),
+        repeating-linear-gradient(0deg, rgb(0 0 0 / 0.28) 0 1px, transparent 1px 25px),
+        conic-gradient(from 200deg at 60% 55%, var(--c1) 0 22%, var(--c3) 22% 48%, var(--c4) 48% 70%, var(--c5) 70% 86%, var(--c2) 86% 100%);
+    }
+
+    /* 3: k-means result, five flat groups */
+    .groups {
+      background: linear-gradient(135deg,
+        var(--c5) 0 22%, var(--c4) 22% 42%, var(--c3) 42% 62%, var(--c1) 62% 84%, var(--c2) 84% 100%);
+    }
+
+    /* 4: blurred circles */
+    .blobs { background: var(--c5); }
+    .blobs i { position: absolute; width: 230px; height: 230px; border-radius: 50%; filter: blur(34px); opacity: 0.95; }
+    .blobs i:nth-child(1) { left: -60px; top: -60px; background: var(--c1); }
+    .blobs i:nth-child(2) { right: -70px; top: -40px; background: var(--c3); }
+    .blobs i:nth-child(3) { left: -40px; bottom: -80px; background: var(--c4); }
+    .blobs i:nth-child(4) { right: -50px; bottom: -60px; background: var(--c2); }
+
+    /* 5: dark overlay, glassy */
+    .overlay {
+      background: linear-gradient(160deg, rgb(255 255 255 / 0.16), rgb(0 0 0 / 0.28));
+      box-shadow:
+        0 0 0 1px rgb(255 255 255 / 0.32),
+        inset 0 1px 0 rgb(255 255 255 / 0.25),
+        0 30px 60px rgb(0 0 0 / 0.35);
+    }
+
+    /* Labels sit beside the stack, one per plane, bottom to top */
+    .labels {
+      position: absolute;
+      right: 8px;
+      top: 158px;
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 34px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-size: 15px;
+      font-weight: 500;
+      color: rgb(255 255 255 / 0.72);
+    }
+
+    .labels li { display: flex; align-items: center; gap: 10px; }
+    .labels b {
+      width: 22px;
+      height: 22px;
+      display: grid;
+      place-items: center;
+      border-radius: 7px;
+      background: rgb(255 255 255 / 0.12);
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div class="glow glow-1"></div>
+  <div class="glow glow-2"></div>
+  <div class="glow glow-3"></div>
+
+  <div class="copy">
+    <p class="eyebrow">Dominant Colors</p>
+    <h1>How Apple Music picks its colors</h1>
+    <p class="sub">From album art to a blurred, moving background, one layer at a time.</p>
+  </div>
+  <p class="site">somraj.net</p>
+
+  <div class="scene">
+    <div class="stack">
+      <div class="plane art" style="--i: 0"></div>
+      <div class="plane pixels" style="--i: 1"></div>
+      <div class="plane groups" style="--i: 2"></div>
+      <div class="plane blobs" style="--i: 3"><i></i><i></i><i></i><i></i></div>
+      <div class="plane overlay" style="--i: 4"></div>
+    </div>
+    <ol class="labels">
+      <li><b>1</b>Cover art</li>
+      <li><b>2</b>64 × 64 pixels</li>
+      <li><b>3</b>k-means groups</li>
+      <li><b>4</b>Blurred circles</li>
+      <li><b>5</b>Dark overlay</li>
+    </ol>
+  </div>
+</body>
+</html>

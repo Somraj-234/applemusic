@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+    <clipPath id="squircle"><path d="M32 0C6 0 0 6 0 32s6 32 32 32 32-6 32-32S58 0 32 0z"/></clipPath>
+  </defs>
+  <g clip-path="url(#squircle)">
+    <rect width="64" height="64" fill="#101a33"/>
+    <g filter="url(#soft)">
+      <circle cx="12" cy="12" r="22" fill="#e8613c"/>
+      <circle cx="54" cy="14" r="20" fill="#1f7a80"/>
+      <circle cx="14" cy="56" r="20" fill="#4a2f7a"/>
+      <circle cx="54" cy="54" r="18" fill="#f4b942"/>
+    </g>
+  </g>
+</svg>
